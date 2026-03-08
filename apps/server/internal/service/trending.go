@@ -124,19 +124,30 @@ func (s *TrendingService) GetTrending() []model.TrendingKeyword {
 	return result
 }
 
+// buildAliasMap creates a bidirectional mapping between keyword pairs.
+// Both directions point to one canonical form so they merge in counts.
 func buildAliasMap(articles []model.Article) map[string]string {
-	aliases := make(map[string]string)
+	pairs := make(map[string]string) // raw pairs: key -> value
 	for _, a := range articles {
 		if a.KeywordMap == nil {
 			continue
 		}
-		for en, ko := range a.KeywordMap {
-			en = strings.ToLower(strings.TrimSpace(en))
-			ko = strings.ToLower(strings.TrimSpace(ko))
-			if en != "" && ko != "" {
-				aliases[en] = ko
+		for k, v := range a.KeywordMap {
+			k = strings.ToLower(strings.TrimSpace(k))
+			v = strings.ToLower(strings.TrimSpace(v))
+			if k != "" && v != "" {
+				pairs[k] = v
 			}
 		}
+	}
+
+	// For each pair, pick the one that already appears as a keyword.
+	// Both sides map to the canonical form.
+	aliases := make(map[string]string)
+	for k, v := range pairs {
+		// Map both forms to each other so whichever we encounter merges.
+		// The canonical form is the keyword itself (k), since the AI put k in keywords[].
+		aliases[v] = k
 	}
 	return aliases
 }

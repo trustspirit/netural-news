@@ -185,20 +185,20 @@ Rules:
 - Do not favor any political or ideological stance
 - The source articles may be truncated; use all available information (title, description, content) to write a thorough, complete article with multiple detailed paragraphs
 - Write the full article as if you are a professional journalist, not just a summary
-- The content should be at least 3-5 paragraphs of rich, informative text
-- For keywords, prefer Korean terms when writing in Korean. If an English keyword has a well-known Korean equivalent, use the Korean form and include the mapping in keyword_map`
+- The content should be at least 3-5 paragraphs of rich, informative text`
 
 const koLangInstruction = `
 IMPORTANT - Language rules:
-- This article group contains Korean source articles. Write the ENTIRE output (title, summary, content) in Korean.
+- This article group contains Korean source articles. Write the ENTIRE output (title, summary, content, keywords) in Korean.
 - If some sources are in English, translate and incorporate their information into the Korean article.
+- Keywords MUST be in Korean. Include keyword_map mapping each Korean keyword to its English equivalent.
 - For difficult English terms that appear in the original sources, include them in the vocabulary list with Korean translations and explanations.`
 
 const enLangInstruction = `
 IMPORTANT - Language rules:
-- This article group contains ONLY English source articles with no Korean equivalent coverage. Write the ENTIRE output (title, summary, content) in English.
-- Identify 5-10 difficult or domain-specific English vocabulary words that a Korean reader might not know. For each, provide Korean translation and a brief Korean explanation in the vocabulary list.
-- Keywords should be in English. For each English keyword, also provide its Korean equivalent in keyword_map so trending can merge them.`
+- This article group contains ONLY English source articles with no Korean equivalent coverage. Write the ENTIRE output (title, summary, content, keywords) in English.
+- Keywords MUST be in English. Include keyword_map mapping each English keyword to its Korean equivalent.
+- Identify 5-10 difficult or domain-specific English vocabulary words that a Korean reader might not know. For each, provide Korean translation and a brief Korean explanation in the vocabulary list.`
 
 const jsonFormat = `
 
@@ -208,7 +208,7 @@ Respond with valid JSON only:
   "summary": "2-3 sentence neutral summary",
   "content": "<p>paragraph 1</p><p>paragraph 2</p>...",
   "keywords": ["keyword1", "keyword2", ...],
-  "keyword_map": {"english_keyword": "한국어_키워드", ...},
+  "keyword_map": {"keyword": "other_language_equivalent", ...},
   "vocabulary": [{"word": "English word", "translation": "한국어 번역", "explanation": "간단한 한국어 설명"}, ...]
 }`
 
