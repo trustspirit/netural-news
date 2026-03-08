@@ -1,0 +1,122 @@
+:root {
+  --tui-primary: #1a73e8;
+  --tui-primary-hover: #1557b0;
+  --tui-primary-active: #0d47a1;
+  --tui-primary-foreground: #ffffff;
+
+  --tui-secondary: #5f6368;
+  --tui-secondary-hover: #4a4e52;
+  --tui-secondary-active: #3c4043;
+  --tui-secondary-foreground: #ffffff;
+
+  --tui-success: #0d904f;
+  --tui-success-hover: #0b7a43;
+  --tui-success-foreground: #ffffff;
+  --tui-danger: #d93025;
+  --tui-danger-hover: #b7271d;
+  --tui-danger-foreground: #ffffff;
+  --tui-warning: #e8a317;
+  --tui-warning-hover: #c48a0f;
+  --tui-warning-foreground: #1a1a1a;
+  --tui-info: #1a73e8;
+  --tui-info-hover: #1557b0;
+  --tui-info-foreground: #ffffff;
+
+  --tui-bg-primary: #ffffff;
+  --tui-bg-secondary: #f7f8fa;
+  --tui-bg-tertiary: #eef0f3;
+  --tui-bg-overlay: rgba(0, 0, 0, 0.45);
+
+  --tui-text-primary: #1a1a1a;
+  --tui-text-secondary: #5f6368;
+  --tui-text-tertiary: #80868b;
+  --tui-text-disabled: #bdc1c6;
+  --tui-text-inverse: #ffffff;
+
+  --tui-border-default: #dadce0;
+  --tui-border-primary: #dadce0;
+  --tui-border-secondary: #bdc1c6;
+  --tui-border-focus: #1a73e8;
+
+  --tui-font-family: 'Pretendard Variable', Pretendard, -apple-system,
+    BlinkMacSystemFont, system-ui, sans-serif;
+  --tui-font-size-xs: 0.75rem;
+  --tui-font-size-sm: 0.875rem;
+  --tui-font-size-md: 1rem;
+  --tui-font-size-lg: 1.125rem;
+  --tui-font-size-xl: 1.25rem;
+  --tui-font-size-2xl: 1.5rem;
+  --tui-font-size-3xl: 1.875rem;
+  --tui-line-height-base: 1.6;
+
+  --tui-radius-sm: 6px;
+  --tui-radius-md: 8px;
+  --tui-radius-lg: 12px;
+  --tui-radius-xl: 16px;
+  --tui-radius-full: 9999px;
+
+  --tui-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+  --tui-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --tui-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.1);
+
+  --tui-spacing-xs: 0.25rem;
+  --tui-spacing-sm: 0.5rem;
+  --tui-spacing-md: 1rem;
+  --tui-spacing-lg: 1.5rem;
+  --tui-spacing-xl: 2rem;
+  --tui-spacing-2xl: 2.5rem;
+
+  --tui-transition-duration: 0.2s;
+
+  --tui-z-dropdown: 100;
+  --tui-z-overlay: 200;
+  --tui-z-modal: 300;
+  --tui-z-toast: 400;
+}
+
+[data-theme='dark'] {
+  --tui-primary: #6ea8fe;
+  --tui-primary-hover: #8cbbff;
+  --tui-primary-active: #5a9aef;
+  --tui-primary-foreground: #0d1117;
+
+  --tui-secondary: #8b949e;
+  --tui-secondary-hover: #a0a9b4;
+  --tui-secondary-active: #6e7681;
+  --tui-secondary-foreground: #0d1117;
+
+  --tui-success: #3fb950;
+  --tui-success-hover: #56d364;
+  --tui-success-foreground: #0d1117;
+  --tui-danger: #f85149;
+  --tui-danger-hover: #ff6e67;
+  --tui-danger-foreground: #0d1117;
+  --tui-warning: #d29922;
+  --tui-warning-hover: #e3b341;
+  --tui-warning-foreground: #0d1117;
+  --tui-info: #6ea8fe;
+  --tui-info-hover: #8cbbff;
+  --tui-info-foreground: #0d1117;
+
+  --tui-bg-primary: #0d1117;
+  --tui-bg-secondary: #161b22;
+  --tui-bg-tertiary: #21262d;
+  --tui-bg-overlay: rgba(0, 0, 0, 0.6);
+
+  --tui-text-primary: #e6edf3;
+  --tui-text-secondary: #8b949e;
+  --tui-text-tertiary: #6e7681;
+  --tui-text-disabled: #484f58;
+  --tui-text-inverse: #0d1117;
+
+  --tui-border-default: #30363d;
+  --tui-border-primary: #30363d;
+  --tui-border-secondary: #484f58;
+  --tui-border-focus: #6ea8fe;
+
+  --tui-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --tui-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --tui-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}

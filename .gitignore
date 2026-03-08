@@ -1,0 +1,7 @@
+node_modules/
+dist/
+bin/
+.turbo/
+.env
+*.log
+.DS_Store

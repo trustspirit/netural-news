@@ -1,0 +1,21 @@
+.wrapper {
+  margin-top: var(--tui-spacing-xl);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: var(--tui-spacing-2xl);
+  background: var(--tui-bg-primary);
+  border: 1px dashed var(--tui-border-default);
+  border-radius: var(--tui-radius-lg);
+}
+
+.empty p {
+  font-size: var(--tui-font-size-md);
+  color: var(--tui-text-secondary);
+  margin: 0;
+  text-align: center;
+}

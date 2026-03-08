@@ -1,0 +1,61 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tui-spacing-xl);
+}
+
+.grid {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.cardWrapper {
+  animation: cardFadeIn 0.4s ease-out backwards;
+}
+
+.cardWrapper:nth-child(1) { animation-delay: 0.05s; }
+.cardWrapper:nth-child(2) { animation-delay: 0.1s; }
+.cardWrapper:nth-child(3) { animation-delay: 0.15s; }
+.cardWrapper:nth-child(4) { animation-delay: 0.2s; }
+.cardWrapper:nth-child(5) { animation-delay: 0.25s; }
+.cardWrapper:nth-child(6) { animation-delay: 0.3s; }
+.cardWrapper:nth-child(7) { animation-delay: 0.35s; }
+.cardWrapper:nth-child(8) { animation-delay: 0.4s; }
+.cardWrapper:nth-child(9) { animation-delay: 0.45s; }
+.cardWrapper:nth-child(10) { animation-delay: 0.5s; }
+.cardWrapper:nth-child(11) { animation-delay: 0.55s; }
+.cardWrapper:nth-child(12) { animation-delay: 0.6s; }
+
+@keyframes cardFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--tui-spacing-md);
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  color: var(--tui-text-secondary);
+  font-size: var(--tui-font-size-md);
+}

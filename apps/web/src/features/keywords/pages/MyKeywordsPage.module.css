@@ -1,0 +1,52 @@
+.wrapper {
+  padding: var(--tui-spacing-lg) 0;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.header {
+  margin-bottom: var(--tui-spacing-2xl);
+}
+
+.title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--tui-text-primary);
+  margin: 0 0 var(--tui-spacing-xs);
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 768px) {
+  .title {
+    font-size: 2.25rem;
+  }
+}
+
+.description {
+  font-size: var(--tui-font-size-md);
+  color: var(--tui-text-secondary);
+  margin: 0;
+}
+
+.section {
+  margin-bottom: var(--tui-spacing-2xl);
+  padding-bottom: var(--tui-spacing-2xl);
+  border-bottom: 1px solid var(--tui-border-default);
+}
+
+.section:last-child {
+  border-bottom: none;
+}
+
+.sectionTitle {
+  font-size: var(--tui-font-size-lg);
+  font-weight: 600;
+  color: var(--tui-text-primary);
+  margin: 0 0 var(--tui-spacing-xs);
+}
+
+.sectionDescription {
+  font-size: var(--tui-font-size-sm);
+  color: var(--tui-text-tertiary);
+  margin: 0 0 var(--tui-spacing-lg);
+}

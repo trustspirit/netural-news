@@ -1,0 +1,26 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tui-spacing-lg);
+}
+
+.inputRow {
+  display: flex;
+  gap: var(--tui-spacing-md);
+  align-items: flex-end;
+}
+
+.inputRow > *:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.addButton {
+  flex-shrink: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tui-spacing-sm);
+}
