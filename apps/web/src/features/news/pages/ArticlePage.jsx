@@ -1,5 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Badge, Chip, Expander } from 'trust-ui-react';
+import { useMemo } from 'react';
+import { Button, Badge, Expander } from 'trust-ui-react';
 import { useArticle } from '../hooks/useNews';
 import { ErrorFallback } from '@/shared/components/ErrorFallback';
 import { formatRelativeTime } from '../utils/relativeTime';
@@ -35,6 +36,23 @@ export function ArticlePage() {
   const navigate = useNavigate();
   const { data: article, isLoading, error, refetch } = useArticle(id);
 
+  const vocabulary = article?.vocabulary ?? [];
+  const content = article?.content ?? '';
+  const hasVocab = vocabulary.length > 0;
+
+  const enrichedContent = useMemo(() => {
+    if (!content || !hasVocab) return content;
+    let html = content;
+    for (const v of vocabulary) {
+      const escaped = v.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`\\b(${escaped})\\b`, 'i');
+      html = html.replace(re, (match) =>
+        `<span class="${styles.vocabWord}" data-translation="${v.translation.replace(/"/g, '&quot;')}" data-explanation="${v.explanation.replace(/"/g, '&quot;')}">${match}</span>`
+      );
+    }
+    return html;
+  }, [content, vocabulary, hasVocab]);
+
   if (isLoading) {
     return <ArticleSkeleton />;
   }
@@ -48,7 +66,7 @@ export function ArticlePage() {
     );
   }
 
-  const { title, content, sources = [], category, sourceCount, keywords = [], imageUrl, publishedAt } = article;
+  const { title, sources = [], category, sourceCount, keywords = [], imageUrl, publishedAt } = article;
 
   return (
     <article className={styles.wrapper}>
@@ -73,23 +91,41 @@ export function ArticlePage() {
           </Badge>
           <span className={styles.date}>{formatRelativeTime(publishedAt)}</span>
           <span className={styles.sources}>{sourceCount}개 소스</span>
+          {hasVocab && (
+            <span className={styles.vocabBadge}>EN 단어 학습</span>
+          )}
         </div>
         <h1 className={styles.title}>{title}</h1>
       </header>
 
       <div
         className={styles.content}
-        dangerouslySetInnerHTML={{ __html: content || '' }}
+        dangerouslySetInnerHTML={{ __html: enrichedContent }}
       />
+
+      {hasVocab && (
+        <section className={styles.vocabSection}>
+          <h3 className={styles.sectionTitle}>주요 영어 단어</h3>
+          <div className={styles.vocabGrid}>
+            {vocabulary.map((v) => (
+              <div key={v.word} className={styles.vocabCard}>
+                <span className={styles.vocabCardWord}>{v.word}</span>
+                <span className={styles.vocabCardTranslation}>{v.translation}</span>
+                <span className={styles.vocabCardExplanation}>{v.explanation}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {keywords?.length > 0 && (
         <section className={styles.keywordsSection}>
           <h3 className={styles.sectionTitle}>관련 키워드</h3>
           <div className={styles.keywords}>
             {keywords.map((kw) => (
-              <Chip key={kw} variant="info">
+              <Badge key={kw} variant="info">
                 {kw}
-              </Chip>
+              </Badge>
             ))}
           </div>
         </section>

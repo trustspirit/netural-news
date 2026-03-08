@@ -72,7 +72,7 @@ func (s *OpenAIService) SynthesizeWithLang(articles []RawArticle, lang string) (
 	sysPrompt := buildSystemPrompt(lang)
 
 	reqBody := map[string]interface{}{
-		"model": "gpt-5.4",
+		"model": "gpt-4o-mini",
 		"messages": []map[string]string{
 			{"role": "system", "content": sysPrompt},
 			{"role": "user", "content": prompt},

@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	newsCacheTTL     = 15 * time.Minute
+	newsCacheTTL     = 30 * time.Minute
 	maxRSSArticles   = 25
 	maxGroupsToSynth = 10
 )
@@ -94,19 +94,26 @@ type rssChannel struct {
 }
 
 type rssItem struct {
-	Title        string         `xml:"title"`
-	Link         string         `xml:"link"`
-	PubDate      string         `xml:"pubDate"`
-	Description  string         `xml:"description"`
-	Source       rssSource      `xml:"source"`
-	MediaContent []rssMediaContent `xml:"content"`
-	Enclosure    *rssEnclosure  `xml:"enclosure"`
+	Title        string            `xml:"title"`
+	Link         string            `xml:"link"`
+	PubDate      string            `xml:"pubDate"`
+	Description  string            `xml:"description"`
+	Source       rssSource         `xml:"source"`
+	MediaContent []rssMediaContent `xml:"http://search.yahoo.com/mrss/ content"`
+	MediaThumb   []rssMediaThumb   `xml:"http://search.yahoo.com/mrss/ thumbnail"`
+	Enclosure    *rssEnclosure     `xml:"enclosure"`
 }
 
 type rssMediaContent struct {
 	URL    string `xml:"url,attr"`
 	Medium string `xml:"medium,attr"`
 	Width  string `xml:"width,attr"`
+}
+
+type rssMediaThumb struct {
+	URL    string `xml:"url,attr"`
+	Width  string `xml:"width,attr"`
+	Height string `xml:"height,attr"`
 }
 
 type rssEnclosure struct {
@@ -293,7 +300,7 @@ func (s *NewsService) fetchAndSynthesize(category, query string, keywords []stri
 		article model.Article
 	}
 	results := make(chan synthResult, len(groups))
-	sem := make(chan struct{}, 3)
+	sem := make(chan struct{}, 6)
 
 	var synthWg sync.WaitGroup
 	for idx, group := range groups {
@@ -469,12 +476,13 @@ func (s *NewsService) fetchGoogleRSS(query string, keywords []string, lang strin
 
 		pubAt := parseRSSDate(item.PubDate)
 		imageURL := extractRSSImage(item)
+		articleURL := item.Link
 
 		articles = append(articles, RawNewsArticle{
 			Source:      sourceName,
 			Title:       title,
 			Description: extractDescriptionText(item.Description),
-			URL:         item.Link,
+			URL:         articleURL,
 			ImageURL:    imageURL,
 			PublishedAt: pubAt,
 			Lang:        lang,
@@ -495,7 +503,37 @@ func (s *NewsService) fetchGoogleRSS(query string, keywords []string, lang strin
 		}
 	}
 
+	resolveGoogleLinks(articles)
 	return articles
+}
+
+func resolveGoogleLinks(articles []RawNewsArticle) {
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 10)
+
+	for i := range articles {
+		if !strings.Contains(articles[i].URL, "news.google.com") {
+			continue
+		}
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			articles[idx].URL = resolveGoogleNewsURL(articles[idx].URL)
+		}(i)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(8 * time.Second):
+		log.Printf("[news] google link resolution timed out")
+	}
 }
 
 type subArticle struct {
@@ -551,6 +589,11 @@ func extractRSSImage(item rssItem) string {
 	for _, mc := range item.MediaContent {
 		if mc.URL != "" {
 			return mc.URL
+		}
+	}
+	for _, mt := range item.MediaThumb {
+		if mt.URL != "" {
+			return mt.URL
 		}
 	}
 	if item.Enclosure != nil && strings.HasPrefix(item.Enclosure.Type, "image/") && item.Enclosure.URL != "" {
@@ -832,7 +875,40 @@ func parseAnyDate(s string) time.Time {
 
 func httpGet(rawURL string) (*http.Response, error) {
 	client := &http.Client{Timeout: 15 * time.Second}
-	return client.Get(rawURL)
+	req, err := http.NewRequest("GET", rawURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", browserUA)
+	return client.Do(req)
+}
+
+// resolveGoogleNewsURL follows the Google News redirect to get the actual article URL.
+func resolveGoogleNewsURL(gnewsLink string) string {
+	if !strings.Contains(gnewsLink, "news.google.com") {
+		return gnewsLink
+	}
+	client := &http.Client{
+		Timeout: 6 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	req, err := http.NewRequest("GET", gnewsLink, nil)
+	if err != nil {
+		return gnewsLink
+	}
+	req.Header.Set("User-Agent", browserUA)
+	resp, err := client.Do(req)
+	if err != nil {
+		return gnewsLink
+	}
+	defer resp.Body.Close()
+
+	if loc := resp.Header.Get("Location"); loc != "" {
+		return loc
+	}
+	return gnewsLink
 }
 
 // enrichImages fetches og:image for articles that have no image, concurrently with a timeout.
@@ -847,14 +923,15 @@ func enrichImages(articles []RawNewsArticle) {
 		return
 	}
 
-	// Limit concurrent fetches and total articles to enrich
-	maxEnrich := 15
+	maxEnrich := 25
 	if len(indices) > maxEnrich {
 		indices = indices[:maxEnrich]
 	}
 
+	log.Printf("[news] enriching images for %d articles (of %d missing)", len(indices), len(indices))
+
 	var wg sync.WaitGroup
-	sem := make(chan struct{}, 5)
+	sem := make(chan struct{}, 8)
 
 	for _, idx := range indices {
 		wg.Add(1)
@@ -877,7 +954,7 @@ func enrichImages(articles []RawNewsArticle) {
 
 	select {
 	case <-done:
-	case <-time.After(5 * time.Second):
+	case <-time.After(8 * time.Second):
 		log.Printf("[news] og:image enrichment timed out, continuing with partial results")
 	}
 }
@@ -885,25 +962,40 @@ func enrichImages(articles []RawNewsArticle) {
 var ogImageRe = regexp.MustCompile(`<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']`)
 var ogImageRe2 = regexp.MustCompile(`<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']`)
 
+const browserUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
 func fetchOGImage(articleURL string) string {
 	client := &http.Client{
-		Timeout: 4 * time.Second,
+		Timeout: 6 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 3 {
+			if len(via) >= 5 {
 				return fmt.Errorf("too many redirects")
+			}
+			for key, vals := range via[0].Header {
+				req.Header[key] = vals
 			}
 			return nil
 		},
 	}
 
-	resp, err := client.Get(articleURL)
+	req, err := http.NewRequest("GET", articleURL, nil)
+	if err != nil {
+		return ""
+	}
+	req.Header.Set("User-Agent", browserUA)
+	req.Header.Set("Accept", "text/html,application/xhtml+xml")
+
+	resp, err := client.Do(req)
 	if err != nil {
 		return ""
 	}
 	defer resp.Body.Close()
 
-	// Read only first 32KB to find og:image quickly
-	buf := make([]byte, 32*1024)
+	if resp.StatusCode >= 400 {
+		return ""
+	}
+
+	buf := make([]byte, 64*1024)
 	n, _ := io.ReadAtLeast(resp.Body, buf, 1)
 	if n == 0 {
 		return ""

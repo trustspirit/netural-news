@@ -95,6 +95,22 @@
   opacity: 0.5;
 }
 
+.vocabIndicator {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #fff;
+  background: var(--tui-primary);
+  border-radius: var(--tui-radius-sm);
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
 /* Content */
 .content {
   display: flex;
