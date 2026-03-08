@@ -198,7 +198,7 @@ const enLangInstruction = `
 IMPORTANT - Language rules:
 - This article group contains ONLY English source articles with no Korean equivalent coverage. Write the ENTIRE output (title, summary, content) in English.
 - Identify 5-10 difficult or domain-specific English vocabulary words that a Korean reader might not know. For each, provide Korean translation and a brief Korean explanation in the vocabulary list.
-- Keywords should still prefer Korean terms where possible, with English mappings in keyword_map.`
+- Keywords should be in English. For each English keyword, also provide its Korean equivalent in keyword_map so trending can merge them.`
 
 const jsonFormat = `
 

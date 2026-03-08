@@ -62,15 +62,20 @@ func (s *TrendingService) GetTrending() []model.TrendingKeyword {
 		return rlen >= minEnRuneLen
 	}
 
+	// AI-generated keywords are high quality - weight them more
 	for _, a := range articles {
 		for _, kw := range a.Keywords {
 			k := norm(kw)
 			if isValid(k) {
 				mu.Lock()
-				counts[k]++
+				counts[k] += 3
 				mu.Unlock()
 			}
 		}
+	}
+
+	// Title/summary word extraction as supplement (lower weight)
+	for _, a := range articles {
 		words := trendingExtractWords(a.Title + " " + a.Summary)
 		for _, w := range words {
 			k := norm(w)

@@ -94,11 +94,24 @@ type rssChannel struct {
 }
 
 type rssItem struct {
-	Title       string    `xml:"title"`
-	Link        string    `xml:"link"`
-	PubDate     string    `xml:"pubDate"`
-	Description string    `xml:"description"`
-	Source      rssSource `xml:"source"`
+	Title        string         `xml:"title"`
+	Link         string         `xml:"link"`
+	PubDate      string         `xml:"pubDate"`
+	Description  string         `xml:"description"`
+	Source       rssSource      `xml:"source"`
+	MediaContent []rssMediaContent `xml:"content"`
+	Enclosure    *rssEnclosure  `xml:"enclosure"`
+}
+
+type rssMediaContent struct {
+	URL    string `xml:"url,attr"`
+	Medium string `xml:"medium,attr"`
+	Width  string `xml:"width,attr"`
+}
+
+type rssEnclosure struct {
+	URL  string `xml:"url,attr"`
+	Type string `xml:"type,attr"`
 }
 
 type rssSource struct {
@@ -266,6 +279,8 @@ func (s *NewsService) fetchAndSynthesize(category, query string, keywords []stri
 	}
 
 	log.Printf("[news] fetched %d raw articles (ko+en) from all sources", len(allRaw))
+
+	enrichImages(allRaw)
 
 	groups := groupBySimilarity(allRaw)
 	if len(groups) > maxGroupsToSynth {
@@ -453,12 +468,14 @@ func (s *NewsService) fetchGoogleRSS(query string, keywords []string, lang strin
 		}
 
 		pubAt := parseRSSDate(item.PubDate)
+		imageURL := extractRSSImage(item)
 
 		articles = append(articles, RawNewsArticle{
 			Source:      sourceName,
 			Title:       title,
 			Description: extractDescriptionText(item.Description),
 			URL:         item.Link,
+			ImageURL:    imageURL,
 			PublishedAt: pubAt,
 			Lang:        lang,
 		})
@@ -471,6 +488,7 @@ func (s *NewsService) fetchGoogleRSS(query string, keywords []string, lang strin
 				Source:      sub.source,
 				Title:       sub.title,
 				URL:         sub.url,
+				ImageURL:    imageURL,
 				PublishedAt: pubAt,
 				Lang:        lang,
 			})
@@ -525,6 +543,23 @@ func extractDescriptionText(descHTML string) string {
 		text = text[:300]
 	}
 	return text
+}
+
+var imgSrcRe = regexp.MustCompile(`<img[^>]+src="([^"]+)"`)
+
+func extractRSSImage(item rssItem) string {
+	for _, mc := range item.MediaContent {
+		if mc.URL != "" {
+			return mc.URL
+		}
+	}
+	if item.Enclosure != nil && strings.HasPrefix(item.Enclosure.Type, "image/") && item.Enclosure.URL != "" {
+		return item.Enclosure.URL
+	}
+	if m := imgSrcRe.FindStringSubmatch(item.Description); len(m) > 1 {
+		return m[1]
+	}
+	return ""
 }
 
 func parseRSSDate(s string) string {
@@ -798,6 +833,90 @@ func parseAnyDate(s string) time.Time {
 func httpGet(rawURL string) (*http.Response, error) {
 	client := &http.Client{Timeout: 15 * time.Second}
 	return client.Get(rawURL)
+}
+
+// enrichImages fetches og:image for articles that have no image, concurrently with a timeout.
+func enrichImages(articles []RawNewsArticle) {
+	var indices []int
+	for i, a := range articles {
+		if a.ImageURL == "" && a.URL != "" {
+			indices = append(indices, i)
+		}
+	}
+	if len(indices) == 0 {
+		return
+	}
+
+	// Limit concurrent fetches and total articles to enrich
+	maxEnrich := 15
+	if len(indices) > maxEnrich {
+		indices = indices[:maxEnrich]
+	}
+
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, 5)
+
+	for _, idx := range indices {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			if img := fetchOGImage(articles[i].URL); img != "" {
+				articles[i].ImageURL = img
+			}
+		}(idx)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		log.Printf("[news] og:image enrichment timed out, continuing with partial results")
+	}
+}
+
+var ogImageRe = regexp.MustCompile(`<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']`)
+var ogImageRe2 = regexp.MustCompile(`<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']`)
+
+func fetchOGImage(articleURL string) string {
+	client := &http.Client{
+		Timeout: 4 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 3 {
+				return fmt.Errorf("too many redirects")
+			}
+			return nil
+		},
+	}
+
+	resp, err := client.Get(articleURL)
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+
+	// Read only first 32KB to find og:image quickly
+	buf := make([]byte, 32*1024)
+	n, _ := io.ReadAtLeast(resp.Body, buf, 1)
+	if n == 0 {
+		return ""
+	}
+	head := string(buf[:n])
+
+	if m := ogImageRe.FindStringSubmatch(head); len(m) > 1 {
+		return html.UnescapeString(m[1])
+	}
+	if m := ogImageRe2.FindStringSubmatch(head); len(m) > 1 {
+		return html.UnescapeString(m[1])
+	}
+	return ""
 }
 
 func mockArticles() []RawNewsArticle {
